@@ -1,0 +1,20 @@
+# Render Blueprint — one-click deploy of PaymentZ as a single web service.
+# The service builds the React frontend and runs the Express API that serves it.
+services:
+  - type: web
+    name: paymentz
+    runtime: node
+    plan: free
+    # Build the client bundle, then install the API's production deps.
+    buildCommand: npm --prefix frontend install && npm --prefix frontend run build && npm --prefix backend install
+    startCommand: npm --prefix backend start
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false          # set in the Render dashboard (Atlas connection string)
+      - key: JWT_SECRET
+        generateValue: true  # Render generates a strong secret automatically
+      - key: CORS_ORIGIN
+        sync: false          # your Render URL, e.g. https://paymentz.onrender.com
