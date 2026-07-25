@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Plus, Search, Send, Loader2, Wallet } from "lucide-react";
 import client, { errorMessage } from "../api/client";
 import useDebounce from "../hooks/useDebounce";
 import { formatINR, initials, newIdempotencyKey } from "../utils/format";
-import Alert from "../components/Alert";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import Alert from "@/components/ui/alert";
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -42,7 +47,7 @@ export default function Dashboard() {
         idempotencyKey: newIdempotencyKey(),
       });
       setBalance(data.balance);
-      setDepositState({ busy: false, error: "", ok: `Added ${formatINR(amount)} via gateway (${data.gatewayRef?.slice(0, 16)}…)` });
+      setDepositState({ busy: false, error: "", ok: `Added ${formatINR(amount)} via gateway` });
       setDepositAmount("");
     } catch (err) {
       setDepositState({ busy: false, error: errorMessage(err), ok: "" });
@@ -60,9 +65,7 @@ export default function Dashboard() {
     (async () => {
       setSearching(true);
       try {
-        const { data } = await client.get("/users/find", {
-          params: { filter: debouncedFilter, limit: 20 },
-        });
+        const { data } = await client.get("/users/find", { params: { filter: debouncedFilter, limit: 20 } });
         if (!cancelled) setUsers(data.users);
       } catch {
         if (!cancelled) setUsers([]);
@@ -74,73 +77,100 @@ export default function Dashboard() {
   }, [debouncedFilter]);
 
   return (
-    <div className="page">
-      <section className="card balance-card">
-        <div>
-          <p className="muted">Available balance</p>
-          <h2 className="balance-amount">{balance === null ? "…" : formatINR(balance)}</h2>
-          <Alert>{balanceError}</Alert>
-        </div>
-        <div className="balance-actions">
-          <button className="btn btn-secondary" onClick={() => setDepositOpen((v) => !v)}>
-            {depositOpen ? "Close" : "Add money"}
-          </button>
-        </div>
-        {depositOpen ? (
-          <form className="deposit-form" onSubmit={onDeposit}>
-            <input
-              className="input"
-              type="number"
-              min="1"
-              step="0.01"
-              placeholder="Amount (₹)"
-              value={depositAmount}
-              onChange={(e) => setDepositAmount(e.target.value)}
-            />
-            <button className="btn btn-primary" disabled={depositState.busy}>
-              {depositState.busy ? "Contacting gateway…" : "Deposit"}
-            </button>
-            <div className="deposit-messages">
-              <Alert>{depositState.error}</Alert>
-              <Alert kind="success">{depositState.ok}</Alert>
-            </div>
-          </form>
-        ) : null}
-      </section>
-
-      <section className="card">
-        <h3 className="section-title">Send money</h3>
-        <input
-          className="input"
-          placeholder="Search people by name or username…"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        />
-        <ul className="user-list">
-          {users.map((u) => (
-            <li key={u._id} className="user-row">
-              <div className="avatar avatar-sm">{initials(u)}</div>
-              <div className="user-meta">
-                <span className="user-name">{u.firstname} {u.lastname}</span>
-                <span className="muted">@{u.username}</span>
+    <div className="space-y-6">
+      {/* Balance hero */}
+      <Card className="overflow-hidden border-0 bg-gradient-to-br from-primary to-indigo-500 text-primary-foreground shadow-lg shadow-primary/20">
+        <CardContent className="p-6 sm:p-7">
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="flex items-center gap-1.5 text-sm text-primary-foreground/80">
+                <Wallet className="size-4" /> Available balance
               </div>
-              <button
-                className="btn btn-primary btn-sm"
-                onClick={() =>
-                  navigate(`/send/${u._id}`, {
-                    state: { name: `${u.firstname} ${u.lastname}`, username: u.username },
-                  })
-                }
-              >
-                Send
-              </button>
-            </li>
-          ))}
-          {!searching && users.length === 0 ? (
-            <li className="muted empty-row">No users found.</li>
+              <div className="mt-2 text-4xl font-semibold tracking-tight">
+                {balance === null ? <Skeleton className="h-10 w-40 bg-white/20" /> : formatINR(balance)}
+              </div>
+            </div>
+            <Button
+              variant="secondary"
+              className="bg-white/15 text-primary-foreground backdrop-blur hover:bg-white/25"
+              onClick={() => setDepositOpen((v) => !v)}
+            >
+              <Plus className="size-4" /> Add money
+            </Button>
+          </div>
+
+          {balanceError ? <div className="mt-3"><Alert>{balanceError}</Alert></div> : null}
+
+          {depositOpen ? (
+            <form onSubmit={onDeposit} className="mt-5 animate-fade-in space-y-2 border-t border-white/20 pt-5">
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Input
+                  type="number" min="1" step="0.01" placeholder="Amount (₹)"
+                  value={depositAmount} onChange={(e) => setDepositAmount(e.target.value)}
+                  className="border-white/30 bg-white/15 text-primary-foreground placeholder:text-primary-foreground/60 focus-visible:border-white focus-visible:ring-white/30 sm:max-w-[220px]"
+                />
+                <Button type="submit" variant="secondary" className="bg-white text-primary hover:bg-white/90" disabled={depositState.busy}>
+                  {depositState.busy && <Loader2 className="size-4 animate-spin" />}
+                  {depositState.busy ? "Contacting gateway…" : "Deposit"}
+                </Button>
+              </div>
+              {depositState.error ? <Alert>{depositState.error}</Alert> : null}
+              {depositState.ok ? <Alert variant="success">{depositState.ok}</Alert> : null}
+            </form>
           ) : null}
-        </ul>
-      </section>
+        </CardContent>
+      </Card>
+
+      {/* Send money / search */}
+      <Card>
+        <CardContent className="p-6">
+          <h2 className="mb-1 text-base font-semibold">Send money</h2>
+          <p className="mb-4 text-sm text-muted-foreground">Search for someone to pay.</p>
+
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search by name or username…"
+              value={filter} onChange={(e) => setFilter(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+
+          <ul className="mt-2 divide-y divide-border">
+            {searching && users.length === 0
+              ? Array.from({ length: 3 }).map((_, i) => (
+                  <li key={i} className="flex items-center gap-3 py-3">
+                    <Skeleton className="size-10 rounded-full" />
+                    <div className="flex-1 space-y-1.5">
+                      <Skeleton className="h-3.5 w-32" />
+                      <Skeleton className="h-3 w-20" />
+                    </div>
+                    <Skeleton className="h-9 w-20 rounded-lg" />
+                  </li>
+                ))
+              : users.map((u) => (
+                  <li key={u._id} className="flex items-center gap-3 py-3">
+                    <div className="flex size-10 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">
+                      {initials(u)}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{u.firstname} {u.lastname}</p>
+                      <p className="truncate text-xs text-muted-foreground">@{u.username}</p>
+                    </div>
+                    <Button
+                      size="sm"
+                      onClick={() => navigate(`/send/${u._id}`, { state: { name: `${u.firstname} ${u.lastname}`, username: u.username } })}
+                    >
+                      <Send className="size-4" /> Send
+                    </Button>
+                  </li>
+                ))}
+            {!searching && users.length === 0 ? (
+              <li className="py-8 text-center text-sm text-muted-foreground">No users found.</li>
+            ) : null}
+          </ul>
+        </CardContent>
+      </Card>
     </div>
   );
 }

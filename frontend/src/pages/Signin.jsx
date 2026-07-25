@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Loader2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../api/client";
-import Field from "../components/Field";
-import Alert from "../components/Alert";
+import { AuthShell, FormField } from "./Signup";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import Alert from "@/components/ui/alert";
 
 export default function Signin() {
   const { login } = useAuth();
@@ -33,21 +36,25 @@ export default function Signin() {
   };
 
   return (
-    <div className="auth-page">
-      <form className="card auth-card" onSubmit={onSubmit} noValidate>
-        <h1 className="auth-title">Welcome back</h1>
-        <p className="auth-subtitle">Sign in to your PaymentZ account.</p>
-        {params.get("expired") ? <Alert kind="info">Your session expired — please sign in again.</Alert> : null}
+    <AuthShell title="Welcome back" subtitle="Sign in to your PaymentZ account.">
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
+        {params.get("expired") ? <Alert variant="info">Your session expired — please sign in again.</Alert> : null}
         <Alert>{apiError}</Alert>
-        <Field label="Username" value={form.username} onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))} autoComplete="username" />
-        <Field label="Password" type="password" value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} autoComplete="current-password" />
-        <button className="btn btn-primary btn-block" disabled={submitting}>
+        <FormField label="Username">
+          <Input value={form.username} onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))} autoComplete="username" />
+        </FormField>
+        <FormField label="Password">
+          <Input type="password" value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} autoComplete="current-password" />
+        </FormField>
+        <Button className="w-full" size="lg" disabled={submitting}>
+          {submitting && <Loader2 className="size-4 animate-spin" />}
           {submitting ? "Signing in…" : "Sign in"}
-        </button>
-        <p className="auth-switch">
-          New here? <Link to="/signup">Create an account</Link>
-        </p>
+        </Button>
       </form>
-    </div>
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        New here?{" "}
+        <Link to="/signup" className="font-medium text-primary hover:underline">Create an account</Link>
+      </p>
+    </AuthShell>
   );
 }

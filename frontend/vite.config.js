@@ -1,11 +1,18 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import path from "path";
+import { fileURLToPath } from "url";
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    alias: { "@": path.resolve(__dirname, "./src") },
+  },
   server: {
-    // Dev proxy: the app calls relative /api/... URLs, so no hardcoded
-    // backend origin in client code and no CORS pain in development.
+    // Dev proxy: relative /api calls hit the backend on :3000, no CORS pain.
     proxy: {
       "/api": { target: "http://localhost:3000", changeOrigin: true },
     },

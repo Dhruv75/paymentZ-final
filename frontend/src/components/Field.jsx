@@ -1,10 +1,12 @@
-/** Labeled input with inline error slot — consistent form UI everywhere. */
+// Deprecated: replaced by @/components/ui Label + Input. Kept as a thin shim.
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 export default function Field({ label, error, ...inputProps }) {
   return (
-    <label className="field">
-      <span className="field-label">{label}</span>
-      <input className={`input ${error ? "input-error" : ""}`} {...inputProps} />
-      {error ? <span className="field-error">{error}</span> : null}
-    </label>
+    <div className="space-y-1.5">
+      <Label>{label}</Label>
+      <Input {...inputProps} />
+      {error ? <p className="text-xs text-destructive">{error}</p> : null}
+    </div>
   );
 }
